@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI WebForge</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #05050e;
+    --surface: #0c0c1a;
+    --surface2: #121220;
+    --border: #1a1a2e;
+    --border2: #252540;
+    --accent: #5b3ef8;
+    --accent2: #00d4aa;
+    --accent3: #ff4d6d;
+    --text: #dde0f0;
+    --muted: #52527a;
+    --glow: rgba(91,62,248,0.3);
+    --glow2: rgba(0,212,170,0.2);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(91,62,248,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,62,248,0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events:none; z-index:0;
+  }
+
+  .orb { position:fixed; border-radius:50%; filter:blur(120px); pointer-events:none; z-index:0; }
+  .orb1 { width:600px;height:600px;background:rgba(91,62,248,0.1);top:-200px;right:-200px; }
+  .orb2 { width:450px;height:450px;background:rgba(0,212,170,0.06);bottom:-100px;left:-150px; }
+
+  .wrap { position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 20px; }
+
+  /* TOPBAR */
+  .topbar {
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 0;
+    border-bottom:1px solid var(--border);
+  }
+
+  .logo { font-size:1.25rem;font-weight:800;letter-spacing:-0.5px;display:flex;align-items:center;gap:10px; }
+  .logo-icon {
+    width:34px;height:34px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;
+  }
+  .logo .a { color:var(--accent); }
+  .logo .b { color:var(--accent2); font-style:normal; }
+
+  .badges { display:flex;gap:8px; }
+  .badge {
+    font-family:'JetBrains Mono',monospace;font-size:0.58rem;
+    padding:4px 10px;border-radius:20px;border:1px solid var(--border2);color:var(--muted);
+  }
+  .badge.live { border-color:var(--accent2);color:var(--accent2);animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.5} }
+
+  /* HERO */
+  .hero { text-align:center;padding:40px 0 28px; }
+  .hero h1 {
+    font-size:clamp(2rem,4.5vw,3.5rem);font-weight:800;
+    line-height:1.08;letter-spacing:-2px;margin-bottom:14px;
+  }
+  .hero h1 .g {
+    background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .hero p { color:var(--muted);font-size:0.95rem;max-width:500px;margin:0 auto;line-height:1.7; }
+
+  /* MAIN GRID */
+  .main-grid {
+    display:grid;
+    grid-template-columns:400px 1fr;
+    gap:14px;
+    height:620px;
+    margin-bottom:14px;
+  }
+  @media(max-width:900px){ .main-grid{grid-template-columns:1fr;height:auto;} }
+
+  .panel {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    display:flex;flex-direction:column;
+    overflow:hidden;
+  }
+
+  .panel-head {
+    display:flex;align-items:center;justify-content:space-between;
+    padding:11px 15px;
+    border-bottom:1px solid var(--border);
+    flex-shrink:0;
+  }
+
+  .ph-left { display:flex;align-items:center;gap:8px; }
+  .ph-dot { width:7px;height:7px;border-radius:50%; }
+  .ph-dot.p { background:var(--accent);box-shadow:0 0 8px var(--accent); }
+  .ph-dot.g { background:var(--accent2);box-shadow:0 0 8px var(--accent2); }
+  .ph-label { font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px; }
+
+  /* INPUT PANEL */
+  .input-body {
+    flex:1;padding:13px 14px;display:flex;flex-direction:column;gap:11px;overflow-y:auto;
+  }
+
+  .s-label {
+    font-family:'JetBrains Mono',monospace;font-size:0.58rem;
+    color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:4px;
+  }
+
+  .style-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:5px; }
+  .sc {
+    padding:7px 5px;border:1px solid var(--border2);border-radius:8px;
+    background:var(--surface2);color:var(--muted);font-size:0.68rem;
+    cursor:pointer;transition:all .18s;text-align:center;
+    font-family:'Syne',sans-serif;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+  }
+  .sc .e { font-size:0.95rem; }
+  .sc:hover { border-color:var(--accent);color:var(--text); }
+  .sc.active {
+    border-color:var(--accent);color:var(--accent);
+    background:rgba(91,62,248,0.12);
+    box-shadow:0 0 14px rgba(91,62,248,0.2);
+  }
+
+  textarea#pInput {
+    flex:1;min-height:155px;
+    background:var(--surface2);
+    border:1px solid var(--border2);border-radius:11px;
+    color:var(--text);
+    font-family:'Syne',sans-serif;font-size:0.87rem;line-height:1.65;
+    padding:13px;resize:none;outline:none;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  textarea#pInput:focus { border-color:var(--accent);box-shadow:0 0 0 3px var(--glow); }
+  textarea#pInput::placeholder { color:var(--muted); }
+
+  .char-bar {
+    display:flex;justify-content:space-between;
+    font-family:'JetBrains Mono',monospace;font-size:0.58rem;color:var(--muted);
+  }
+
+  .ex-row { display:flex;flex-wrap:wrap;gap:4px; }
+  .ex-btn {
+    font-size:0.67rem;padding:4px 9px;
+    background:var(--surface2);border:1px solid var(--border2);border-radius:6px;
+    color:var(--muted);cursor:pointer;transition:all .18s;
+    font-family:'Syne',sans-serif;font-weight:600;
+  }
+  .ex-btn:hover { border-color:var(--accent2);color:var(--accent2); }
+
+  .gen-wrap { padding:11px 14px;flex-shrink:0;border-top:1px solid var(--border); }
+
+  #genBtn {
+    width:100%;padding:14px;
+    background:linear-gradient(135deg,var(--accent),#8b5cf6);
+    border:none;border-radius:11px;
+    color:#fff;font-family:'Syne',sans-serif;font-size:0.92rem;font-weight:800;
+    cursor:pointer;letter-spacing:.3px;
+    transition:all .3s;position:relative;overflow:hidden;
+  }
+  #genBtn::after {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,transparent,rgba(255,255,255,0.1),transparent);
+    transform:translateX(-100%);transition:transform .5s;
+  }
+  #genBtn:hover::after { transform:translateX(100%); }
+  #genBtn:hover { transform:translateY(-2px);box-shadow:0 12px 35px var(--glow); }
+  #genBtn:disabled { opacity:.4;cursor:not-allowed;transform:none;box-shadow:none; }
+  .btn-in { display:flex;align-items:center;justify-content:center;gap:10px; }
+  .spin { width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:none; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* OUTPUT PANEL */
+  .out-tabs {
+    display:flex;gap:0;padding:0 15px;border-bottom:1px solid var(--border);flex-shrink:0;
+  }
+  .otab {
+    font-family:'JetBrains Mono',monospace;font-size:0.62rem;
+    padding:11px 13px;border:none;border-bottom:2px solid transparent;
+    background:transparent;color:var(--muted);cursor:pointer;
+    transition:all .2s;text-transform:uppercase;letter-spacing:1px;margin-bottom:-1px;
+  }
+  .otab.active { color:var(--accent);border-bottom-color:var(--accent); }
+
+  .tab-pane { display:none;flex:1;overflow:hidden;flex-direction:column; }
+  .tab-pane.on { display:flex; }
+
+  #codeBox {
+    flex:1;margin:12px;
+    background:var(--surface2);border:1px solid var(--border);border-radius:11px;
+    font-family:'JetBrains Mono',monospace;font-size:0.68rem;line-height:1.8;
+    color:#8fa0c4;padding:14px;overflow-y:auto;
+    white-space:pre-wrap;word-break:break-all;
+  }
+
+  .stream-cursor {
+    display:inline-block;width:2px;height:13px;
+    background:var(--accent2);margin-left:1px;
+    vertical-align:middle;animation:blink .75s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+  #previewBox {
+    flex:1;margin:12px;
+    border:1px solid var(--border);border-radius:11px;
+    background:#fff;overflow:hidden;
+  }
+
+  .empty-state {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    height:100%;gap:12px;color:var(--muted);padding:30px;text-align:center;
+  }
+  .e-icon { font-size:2.2rem;opacity:.2; }
+  .empty-state p { font-family:'JetBrains Mono',monospace;font-size:0.68rem;line-height:1.75;max-width:250px; }
+
+  .prog-wrap { padding:0 12px 5px;flex-shrink:0; }
+  .prog-bg { height:2px;background:var(--border);border-radius:2px;overflow:hidden;display:none; }
+  .prog-fill {
+    height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));
+    border-radius:2px;width:0%;transition:width .25s;
+  }
+
+  .stats-row {
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 13px 9px;flex-shrink:0;
+    font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);
+    border-top:1px solid var(--border);
+  }
+  .stat { display:flex;align-items:center;gap:5px; }
+  .sdot { width:5px;height:5px;border-radius:50%;background:var(--muted); }
+  .sdot.g { background:var(--accent2);box-shadow:0 0 5px var(--accent2); }
+  .sdot.p { background:var(--accent);animation:pulse 1.5s infinite; }
+
+  /* ACTIONS */
+  .actions { display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px; }
+  @media(max-width:600px){ .actions{grid-template-columns:1fr 1fr;} }
+
+  .act-btn {
+    padding:11px 8px;
+    border:1px solid var(--border);border-radius:10px;
+    background:var(--surface);color:var(--muted);
+    font-family:'Syne',sans-serif;font-size:0.76rem;font-weight:700;
+    cursor:pointer;transition:all .2s;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .act-btn:hover:not(:disabled) { border-color:var(--accent2);color:var(--accent2);background:rgba(0,212,170,0.05); }
+  .act-btn:disabled { opacity:.22;cursor:not-allowed; }
+  .act-btn.prime { border-color:var(--accent2);color:var(--accent2);background:rgba(0,212,170,0.06); }
+
+  /* STATUS */
+  #statusMsg {
+    display:none;
+    font-family:'JetBrains Mono',monospace;font-size:0.67rem;
+    padding:9px 13px;border-radius:9px;
+    margin-bottom:12px;align-items:center;gap:8px;
+  }
+  #statusMsg.info { display:flex;background:rgba(91,62,248,.1);border:1px solid rgba(91,62,248,.3);color:var(--accent); }
+  #statusMsg.ok   { display:flex;background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.3);color:var(--accent2); }
+  #statusMsg.err  { display:flex;background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.3);color:var(--accent3); }
+
+  /* FEATURES */
+  .feat-grid {
+    display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+    padding:20px 0 36px;border-top:1px solid var(--border);
+  }
+  @media(max-width:700px){ .feat-grid{grid-template-columns:1fr 1fr;} }
+
+  .feat {
+    padding:16px 14px;
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    transition:all .22s;
+  }
+  .feat:hover { border-color:var(--accent);transform:translateY(-2px); }
+  .feat-ico { font-size:1.3rem;margin-bottom:7px; }
+  .feat-t { font-weight:700;font-size:0.79rem;margin-bottom:4px; }
+  .feat-d { font-size:0.69rem;color:var(--muted);line-height:1.55; }
+
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border2);border-radius:2px; }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <span class="a">AI</span>Web<span class="b">Forge</span>
+    </div>
+    <div class="badges">
+      <div class="badge live">● LIVE STREAMING</div>
+      <div class="badge">Claude Sonnet Powered</div>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h1>Prompt Likhein,<br><span class="g">Website Generate Ho</span></h1>
+    <p>Claude AI se poori HTML/CSS/JS website seconds mein banwao. Koi bhi design, koi bhi idea — bilkul unlimited.</p>
+  </div>
+
+  <div id="statusMsg"></div>
+
+  <div class="main-grid">
+
+    <!-- INPUT -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="ph-left">
+          <div class="ph-dot p"></div>
+          <div class="ph-label">Apna Prompt</div>
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:0.58rem;color:var(--muted)">Ctrl+Enter = Generate</div>
+      </div>
+
+      <div class="input-body">
+        <div>
+          <div class="s-label">Design Style</div>
+          <div class="style-grid" id="styleGrid">
+            <div class="sc active" data-s="">
+              <span class="e">🎨</span>Auto
+            </div>
+            <div class="sc" data-s="dark mode glassmorphism neon modern dark UI with vibrant glowing accents">
+              <span class="e">🌙</span>Dark
+            </div>
+            <div class="sc" data-s="vibrant colorful bold gradients energetic vivid design with rich colors">
+              <span class="e">🌈</span>Vibrant
+            </div>
+            <div class="sc" data-s="clean minimal white design lots of whitespace elegant refined typography">
+              <span class="e">⚪</span>Minimal
+            </div>
+            <div class="sc" data-s="retro vintage 80s 90s pixel art nostalgia neon retro-futuristic">
+              <span class="e">📺</span>Retro
+            </div>
+            <div class="sc" data-s="luxury premium corporate professional high-end business design gold accents">
+              <span class="e">💎</span>Luxury
+            </div>
+          </div>
+        </div>
+
+        <div class="prompt-wrap" style="flex:1;display:flex;flex-direction:column;gap:6px;">
+          <div class="s-label">Website Ka Idea</div>
+          <textarea id="pInput" placeholder="Misal:
+
+🍕 Restaurant website jisme header, menu categories, gallery, reviews, reservation form, footer ho
+
+👨‍💻 Developer portfolio with animated hero, skills bars, projects grid, contact form
+
+🛍 Fashion store with hero banner, products grid with filters, cart sidebar
+
+🚀 SaaS landing page with features, pricing toggle, testimonials, FAQ
+
+Jitna detail utna achi website!"></textarea>
+          <div class="char-bar">
+            <span id="charCount">0 characters</span>
+            <span style="color:var(--accent2)">✨ Detail = Better Result</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="s-label" style="margin-bottom:5px">Quick Start</div>
+          <div class="ex-row">
+            <button class="ex-btn" onclick="setEx('A stunning restaurant website with animated hero, full menu with categories and prices, photo gallery, customer reviews section, reservation form, and contact info with map embed')">🍕 Restaurant</button>
+            <button class="ex-btn" onclick="setEx('Personal portfolio for full-stack developer with animated hero showing name and title, skills section with progress bars, projects grid with hover effects, work experience timeline, and contact form with social links')">👨‍💻 Portfolio</button>
+            <button class="ex-btn" onclick="setEx('Online fashion store with hero banner slider, product grid with category and price filters, product cards with quick view modal, shopping cart sidebar, and checkout form')">👗 Fashion</button>
+            <button class="ex-btn" onclick="setEx('SaaS app landing page with animated hero, features section with icons, how it works 3-step process, pricing cards with monthly/yearly toggle, testimonials carousel, FAQ accordion, and CTA section')">🚀 SaaS</button>
+            <button class="ex-btn" onclick="setEx('Travel agency website with full-screen video hero, popular destinations grid, tour packages with pricing, customer testimonials, newsletter signup, and booking inquiry form')">✈️ Travel</button>
+            <button class="ex-btn" onclick="setEx('Fitness gym website with bold hero, weekly class schedule table, trainer profiles cards, membership pricing tiers with features list, transformation before/after gallery, and free trial signup form')">💪 Gym</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="gen-wrap">
+        <button id="genBtn" onclick="generate()">
+          <div class="btn-in">
+            <div class="spin" id="spin"></div>
+            <span id="btnTxt">⚡ Website Generate Karo</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="panel">
+      <div class="panel-head" style="padding:0 15px 0 0;">
+        <div class="out-tabs">
+          <button class="otab active" onclick="goTab('code',this)">📄 HTML Code</button>
+          <button class="otab" onclick="goTab('preview',this)">👁 Live Preview</button>
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:0.58rem;color:var(--muted);padding-left:12px;" id="lineCount"></div>
+      </div>
+
+      <div class="prog-wrap">
+        <div class="prog-bg" id="progBg">
+          <div class="prog-fill" id="progFill"></div>
+        </div>
+      </div>
+
+      <div class="tab-pane on" id="tab-code">
+        <div id="codeBox">
+          <div class="empty-state">
+            <div class="e-icon">⚡</div>
+            <p>Aapki website ka HTML code yahan real-time mein stream hoga. Prompt likho aur generate karo!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tab-preview">
+        <iframe id="previewBox" frameborder="0"></iframe>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="sdot" id="sDot"></div>
+          <span id="sTxt">Ready</span>
+        </div>
+        <div class="stat"><span id="tokenStat">—</span></div>
+        <div class="stat"><span id="timeStat">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="act-btn prime" id="dlBtn" disabled onclick="dlHTML()">⬇ Download HTML</button>
+    <button class="act-btn" id="cpBtn" disabled onclick="cpCode()">📋 Copy Code</button>
+    <button class="act-btn" id="pvBtn" disabled onclick="showPrev()">🌐 Full Preview</button>
+    <button class="act-btn" onclick="resetAll()">🗑 Clear</button>
+  </div>
+
+  <div class="feat-grid">
+    <div class="feat">
+      <div class="feat-ico">🌊</div>
+      <div class="feat-t">Live Streaming</div>
+      <div class="feat-d">Code real-time mein stream hoti hai — generate hote dekhein ek ek line.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-ico">🚫</div>
+      <div class="feat-t">Koi Limit Nahi</div>
+      <div class="feat-d">Jitni badi ya detailed website chahiye — Claude puri banayega bina ruke.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-ico">👁</div>
+      <div class="feat-t">Instant Preview</div>
+      <div class="feat-d">Generate hote hi website preview mein live dekhein.</div>
+    </div>
+    <div class="feat">
+      <div class="feat-ico">⬇</div>
+      <div class="feat-t">Download & Use</div>
+      <div class="feat-d">.html file download karo — kisi bhi browser ya hosting pe directly use karo.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let finalCode = '';
+  let selStyle = '';
+  let startTime = 0;
+
+  document.querySelectorAll('.sc').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('.sc').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      selStyle = c.dataset.s;
+    });
+  });
+
+  document.getElementById('pInput').addEventListener('input', function() {
+    document.getElementById('charCount').textContent = this.value.length + ' characters';
+  });
+
+  function setEx(txt) {
+    document.getElementById('pInput').value = txt;
+    document.getElementById('charCount').textContent = txt.length + ' characters';
+    document.getElementById('pInput').focus();
+  }
+
+  function status(msg, type) {
+    const el = document.getElementById('statusMsg');
+    el.className = type;
+    const icons = {info:'⏳',ok:'✅',err:'❌'};
+    el.innerHTML = `<span>${icons[type]||'ℹ'}</span> ${msg}`;
+  }
+
+  function goTab(t, btn) {
+    document.querySelectorAll('.otab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('on'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+t).classList.add('on');
+  }
+
+  function setStat(txt, cls) {
+    document.getElementById('sTxt').textContent = txt;
+    const dot = document.getElementById('sDot');
+    dot.className = 'sdot' + (cls ? ' '+cls : '');
+  }
+
+  async function generate() {
+    const prompt = document.getElementById('pInput').value.trim();
+    if (!prompt) { status('Pehle kuch likho!', 'err'); return; }
+
+    const btn = document.getElementById('genBtn');
+    const spin = document.getElementById('spin');
+    const btnTxt = document.getElementById('btnTxt');
+
+    btn.disabled = true;
+    spin.style.display = 'block';
+    btnTxt.textContent = 'Generating...';
+    ['dlBtn','cpBtn','pvBtn'].forEach(id => document.getElementById(id).disabled = true);
+
+    const progBg = document.getElementById('progBg');
+    const progFill = document.getElementById('progFill');
+    progBg.style.display = 'block';
+    progFill.style.width = '3%';
+
+    const codeBox = document.getElementById('codeBox');
+    codeBox.innerHTML = '';
+    finalCode = '';
+    document.getElementById('previewBox').srcdoc = '';
+    document.getElementById('lineCount').textContent = '';
+    document.getElementById('tokenStat').textContent = '—';
+    document.getElementById('timeStat').textContent = '—';
+
+    setStat('Generating...', 'p');
+    status('Claude AI aapki website bana raha hai — real-time streaming chal rahi hai...', 'info');
+    startTime = Date.now();
+
+    const styleNote = selStyle ? ` Design style requirement: ${selStyle}.` : '';
+
+    const systemPrompt = `You are a world-class frontend web developer and UI/UX designer. Create stunning, complete, production-ready HTML websites.
+
+ABSOLUTE RULES — follow these without exception:
+1. Output ONLY raw HTML — no markdown, no backticks, no explanation text, no preamble
+2. Start with exactly: <!DOCTYPE html> — first character must be <
+3. End with exactly: </html>
+4. Everything in ONE file: CSS in <style> tags, JS in <script> tags
+5. FULLY RESPONSIVE — works on mobile, tablet, desktop
+6. Use Google Fonts CDN for beautiful typography
+7. Smooth animations, transitions, hover effects throughout
+8. REAL dummy content — no lorem ipsum — actual relevant text, prices, names etc
+9. Sticky navigation with smooth scroll
+10. Include ALL sections requested — be thorough, detailed, complete
+11. Make it look like a professional design agency built it
+12. NO limits on length — generate as much code as needed for a complete, impressive website`;
+
+    const userPrompt = `Build a complete, beautiful, professional website for: ${prompt}.${styleNote}
+
+Make it:
+- Visually stunning with exceptional design quality
+- Fully responsive (mobile-first approach)  
+- Smooth animations and engaging micro-interactions
+- All sections filled with realistic, relevant dummy content
+- Beautiful typography using Google Fonts
+- CSS custom properties for consistent theming
+- Interactive elements as appropriate (forms, modals, sliders, accordions, tabs)
+- Professional footer with links and copyright
+- Hero section that immediately impresses visitors
+- Designed like a top agency built it — not a template
+
+OUTPUT ONLY COMPLETE HTML. Begin immediately with <!DOCTYPE html> — no other text before or after.`;
+
+    const cursor = document.createElement('span');
+    cursor.className = 'stream-cursor';
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 16000,
+          stream: true,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userPrompt }]
+        })
+      });
+
+      if (!resp.ok) {
+        const e = await resp.json().catch(() => ({}));
+        throw new Error(e.error?.message || `HTTP ${resp.status}`);
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let charTotal = 0;
+      let lineTotal = 0;
+      let prog = 3;
+      let htmlStarted = false;
+
+      codeBox.appendChild(cursor);
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const raw = line.slice(6).trim();
+          if (raw === '[DONE]') continue;
+
+          try {
+            const evt = JSON.parse(raw);
+            if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+              const chunk = evt.delta.text;
+              finalCode += chunk;
+              charTotal += chunk.length;
+
+              if (!htmlStarted && finalCode.includes('<!DOCTYPE')) {
+                htmlStarted = true;
+              }
+
+              if (htmlStarted) {
+                codeBox.insertBefore(document.createTextNode(chunk), cursor);
+                lineTotal = (finalCode.match(/\n/g)||[]).length;
+                document.getElementById('lineCount').textContent = lineTotal + ' lines';
+              }
+
+              prog = Math.min(92, prog + chunk.length / 100);
+              progFill.style.width = prog + '%';
+              document.getElementById('tokenStat').textContent = charTotal.toLocaleString() + ' chars';
+              codeBox.scrollTop = codeBox.scrollHeight;
+            }
+          } catch(e) {}
+        }
+      }
+
+      cursor.remove();
+
+      // Extract clean HTML
+      const match = finalCode.match(/<!DOCTYPE html[\s\S]*<\/html>/i);
+      const html = match ? match[0] : finalCode;
+      finalCode = html;
+
+      codeBox.textContent = html;
+      document.getElementById('previewBox').srcdoc = html;
+
+      progFill.style.width = '100%';
+      setTimeout(() => { progBg.style.display='none'; progFill.style.width='0%'; }, 700);
+
+      const elapsed = ((Date.now()-startTime)/1000).toFixed(1);
+      document.getElementById('timeStat').textContent = elapsed + 's';
+
+      ['dlBtn','cpBtn','pvBtn'].forEach(id => document.getElementById(id).disabled = false);
+      setStat('Website Ready!', 'g');
+      status(`Website ready! ${html.length.toLocaleString()} chars, ${lineTotal} lines — ${elapsed}s mein generate hua.`, 'ok');
+
+    } catch(err) {
+      cursor.remove();
+      setStat('Error', '');
+      status('Error: ' + (err.message || 'Dobara try karein'), 'err');
+      codeBox.innerHTML = '<div class="empty-state"><div class="e-icon">😓</div><p>Error:<br>' + (err.message||'Unknown error') + '</p></div>';
+      progBg.style.display = 'none';
+    } finally {
+      btn.disabled = false;
+      spin.style.display = 'none';
+      btnTxt.textContent = '⚡ Website Generate Karo';
+    }
+  }
+
+  function dlHTML() {
+    if (!finalCode) return;
+    const b = new Blob([finalCode],{type:'text/html'});
+    const a = Object.assign(document.createElement('a'),{href:URL.createObjectURL(b),download:'website.html'});
+    a.click();URL.revokeObjectURL(a.href);
+    status('HTML file download ho gayi!','ok');
+  }
+
+  function cpCode() {
+    if (!finalCode) return;
+    navigator.clipboard.writeText(finalCode).then(() => {
+      const b = document.getElementById('cpBtn');
+      b.textContent = '✅ Copied!';
+      setTimeout(()=>{ b.innerHTML='📋 Copy Code'; },2000);
+    });
+  }
+
+  function showPrev() {
+    document.querySelectorAll('.otab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
+    document.querySelectorAll('.otab')[1].classList.add('active');
+    document.getElementById('tab-preview').classList.add('on');
+  }
+
+  function resetAll() {
+    document.getElementById('pInput').value='';
+    document.getElementById('charCount').textContent='0 characters';
+    document.getElementById('codeBox').innerHTML='<div class="empty-state"><div class="e-icon">⚡</div><p>Aapki website ka HTML code yahan real-time mein stream hoga.</p></div>';
+    document.getElementById('previewBox').srcdoc='';
+    document.getElementById('lineCount').textContent='';
+    document.getElementById('tokenStat').textContent='—';
+    document.getElementById('timeStat').textContent='—';
+    ['dlBtn','cpBtn','pvBtn'].forEach(id=>document.getElementById(id).disabled=true);
+    finalCode='';
+    setStat('Ready','');
+    document.getElementById('statusMsg').className='';
+    document.getElementById('progBg').style.display='none';
+  }
+
+  document.getElementById('pInput').addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key==='Enter') generate();
+  });
+</script>
+</body>
+</html>
